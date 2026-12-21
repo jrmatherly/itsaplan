@@ -247,22 +247,24 @@ async function isClientConnected(userId: string, clientId: string): Promise<bool
 }
 
 // better-auth refreshes without checking the session, so the new token would carry the `sid` of an
-// expired session, which verifyMcpAccessToken refuses. Deleting it, as better-auth does with an
-// expired session it reads, leaves the refresh token without a session, as signing out does.
+// expired session, which verifyMcpAccessToken refuses. Unlinking the refresh token leaves it without
+// a session, as signing out does. The session row stays: deleting it here would unlink its opaque
+// access tokens too, and better-auth accepts one without a session until it expires.
 // The token is hashed the way better-auth stores it by default, a base64url SHA-256.
-async function deleteExpiredRefreshSession(refreshToken: string): Promise<void> {
+async function unlinkExpiredRefreshSession(refreshToken: string): Promise<void> {
   const token = createHash('sha256').update(refreshToken).digest('base64url');
   await db
-    .delete(schema.session)
+    .update(schema.oauthRefreshToken)
+    .set({ sessionId: null })
     .where(
       and(
-        lte(schema.session.expiresAt, new Date()),
+        eq(schema.oauthRefreshToken.token, token),
         inArray(
-          schema.session.id,
+          schema.oauthRefreshToken.sessionId,
           db
-            .select({ id: schema.oauthRefreshToken.sessionId })
-            .from(schema.oauthRefreshToken)
-            .where(eq(schema.oauthRefreshToken.token, token)),
+            .select({ id: schema.session.id })
+            .from(schema.session)
+            .where(lte(schema.session.expiresAt, new Date())),
         ),
       ),
     );
@@ -806,7 +808,7 @@ function createAuth() {
         if (ctx.path === '/oauth2/token') {
           const body = ctx.body as { grant_type?: string; refresh_token?: string } | undefined;
           if (body?.grant_type === 'refresh_token' && body.refresh_token) {
-            await deleteExpiredRefreshSession(body.refresh_token);
+            await unlinkExpiredRefreshSession(body.refresh_token);
           }
           return;
         }
