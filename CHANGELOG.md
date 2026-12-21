@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.18.2](https://github.com/jrmatherly/itsaplan/compare/v1.18.1...v1.18.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **auth:** keep an expired session's other tokens ended on MCP refresh ([407508f](https://github.com/jrmatherly/itsaplan/commit/407508f77fc02ec802537b625ba1e723342ae5f4))
+* **auth:** keep MCP refresh working after the consenting session expired ([4d499c8](https://github.com/jrmatherly/itsaplan/commit/4d499c88dfcefa2808454b08f20c7787dd670bbf))
+* **auth:** keep MCP refresh working after the consenting session expired ([ce2b0d7](https://github.com/jrmatherly/itsaplan/commit/ce2b0d76a2cbe365230d0d31611140a5b27a2f63))
+
+
+### Build
+
+* update packages with high or critical audit advisories ([a09a017](https://github.com/jrmatherly/itsaplan/commit/a09a01720bf6b98e7c798212e3f4aa029c53f171))
+
 ## [1.18.1](https://github.com/jrmatherly/itsaplan/compare/v1.18.0...v1.18.1) (2026-11-24)
 
 
