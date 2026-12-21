@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import {
   TEAM_SLUG_PATTERN,
   createWorkspace,
@@ -7,7 +7,7 @@ import {
   isReservedSlug,
   type DbExecutor,
 } from '@repo/db';
-import { and, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -244,6 +244,30 @@ async function isClientConnected(userId: string, clientId: string): Promise<bool
     )
     .limit(1);
   return Boolean(refresh);
+}
+
+// better-auth refreshes without checking the session, so the new token would carry the `sid` of an
+// expired session, which verifyMcpAccessToken refuses. Unlinking the refresh token leaves it without
+// a session, as signing out does. The session row stays: deleting it here would unlink its opaque
+// access tokens too, and better-auth accepts one without a session until it expires.
+// The token is hashed the way better-auth stores it by default, a base64url SHA-256.
+async function unlinkExpiredRefreshSession(refreshToken: string): Promise<void> {
+  const token = createHash('sha256').update(refreshToken).digest('base64url');
+  await db
+    .update(schema.oauthRefreshToken)
+    .set({ sessionId: null })
+    .where(
+      and(
+        eq(schema.oauthRefreshToken.token, token),
+        inArray(
+          schema.oauthRefreshToken.sessionId,
+          db
+            .select({ id: schema.session.id })
+            .from(schema.session)
+            .where(lte(schema.session.expiresAt, new Date())),
+        ),
+      ),
+    );
 }
 
 // An error better-auth cannot hand back to the page that started the flow lands here.
@@ -779,6 +803,14 @@ function createAuth() {
           throw new APIError('FORBIDDEN', {
             message: 'An API key cannot manage the account. Sign in to do this.',
           });
+        }
+
+        if (ctx.path === '/oauth2/token') {
+          const body = ctx.body as { grant_type?: string; refresh_token?: string } | undefined;
+          if (body?.grant_type === 'refresh_token' && body.refresh_token) {
+            await unlinkExpiredRefreshSession(body.refresh_token);
+          }
+          return;
         }
 
         // Read here so the two sign-in endpoints, which also go through the

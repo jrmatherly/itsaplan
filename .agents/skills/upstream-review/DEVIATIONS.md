@@ -144,6 +144,12 @@ These name upstream on purpose. An upstream change to them is ADOPT.
 | --- | --- | --- |
 | The descriptions of `copy_project` (`apps/api/src/modules/projects/index.ts`) and `create_project_template` (`apps/api/src/modules/project-templates/index.ts`) say `include` selects sections | they also say `include` replaces the default list, that `configuration` is not in the default, that a project copied or made from a template without it starts with auto-archive off, and what to send for the default list plus the configuration. The `create_project_template` description lists its own default | ADAPT: take upstream's wording, keep the `configuration` sentences. Drop the row if upstream adds `configuration` to `DEFAULT_INCLUDE` in `apps/api/src/modules/projects/copy.ts` or says the same. |
 
+## MCP tokens
+
+| Upstream | Ours | Notes |
+| --- | --- | --- |
+| `deleteExpiredRefreshSession` in `packages/auth/src/index.ts` deletes the expired session when one of its refresh tokens is used (`135bc5f5`) | `unlinkExpiredRefreshSession` clears `session_id` on that refresh token and keeps the session row, because the delete makes the session's opaque access tokens valid again; `docs/dev/auth.md` says so, and `apps/api/src/mcp/__tests__/integration/oauth-refresh-revocation.test.ts` is fork-owned | KEEP. Drop the row if that test passes on upstream's version. |
+
 ## Failed reads
 
 | Upstream | Ours | Notes |
