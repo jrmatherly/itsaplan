@@ -6,8 +6,7 @@
 ### Bug Fixes
 
 * **auth:** keep an expired session's other tokens ended on MCP refresh ([407508f](https://github.com/jrmatherly/itsaplan/commit/407508f77fc02ec802537b625ba1e723342ae5f4))
-* **auth:** keep MCP refresh working after the consenting session expired ([4d499c8](https://github.com/jrmatherly/itsaplan/commit/4d499c88dfcefa2808454b08f20c7787dd670bbf))
-* **auth:** keep MCP refresh working after the consenting session expired ([ce2b0d7](https://github.com/jrmatherly/itsaplan/commit/ce2b0d76a2cbe365230d0d31611140a5b27a2f63))
+* **auth:** keep MCP refresh working after the consenting session expired ([#1023](https://github.com/croffasia/itsaplan/pull/1023)) ([ce2b0d7](https://github.com/jrmatherly/itsaplan/commit/ce2b0d76a2cbe365230d0d31611140a5b27a2f63))
 
 
 ### Build
